@@ -16,3 +16,6 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"dualscreen_bridge" = ["linux_bridge/*.c", "linux_bridge/*.sh", "wince_dim_userspace/*.c", "wince_dim_userspace/*.h"]
