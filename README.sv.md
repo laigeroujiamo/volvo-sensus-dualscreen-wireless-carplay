@@ -57,8 +57,12 @@ För fullständig protokolldokumentation och arkitekturdetaljer, se **[`docs/TEC
 
 ---
 
-## 4. Tack till Communityn & Likasinnade Volvoägare
+## 4. Tack till Communityn, Verktygsförfattare & Likasinnade Volvoägare
 
 > **Tack Volvo för att våra vägar korsades.** Det är en sann glädje att få möta så många likasinnade Volvoägare och entusiastutvecklare – att tillsammans, rad för rad, förfina vårt Sensus-system för att göra varje körning **roligare, säkrare och ännu bättre**.
 
-Stort tack till **X119 & OpenIHU-communityn** samt **`Lystic (Zephyre195)`, `mort`, `wew (nis057489)`, `Hayd (aaayd)`, `sasdallas`, `MisterNick (venraij)`, `sls13n`, `AYastrebov`** och alla bidragsgivare som skapat en så öppen och inspirerande forskningsmiljö (se [`NOTICE.en.md`](./NOTICE.en.md)).
+Vi vill rikta ett särskilt tack till följande öppen källkods-verktyg och projekt som använts eller inspirerat detta arbete (se [`NOTICE.en.md`](./NOTICE.en.md) för fullständig lista):
+- **[OpenIHU](https://github.com/x119/OpenIHU)** ([@x119](https://github.com/x119)) · **sasdallas/Sensus** *(repo no longer public)* ([@sasdallas](https://github.com/sasdallas)) · **[sensus-sdk](https://github.com/sls13n/sensus-sdk) / [vcm-simulator](https://github.com/sls13n/vcm-simulator)** ([@sls13n](https://github.com/sls13n))
+- **[SPAppstore](https://github.com/aaayd/SPAppstore) / [SensusRemoteLogger](https://github.com/aaayd/SensusRemoteLogger)** ([@aaayd](https://github.com/aaayd)) · **[aoihu](https://github.com/venraij/aoihu)** ([@venraij](https://github.com/venraij)) · **[sensus-ihu-architecture](https://github.com/pengee/sensus-ihu-architecture) / [SensusProbe](https://github.com/pengee/SensusProbe)** ([@pengee](https://github.com/pengee)) · **[ihu-emmc-dump](https://github.com/elliotnash/ihu-emmc-dump)** ([@elliotnash](https://github.com/elliotnash))
+- **[lysviewv2.0](https://github.com/Lystic317/lysviewv2.0)** ([@Lystic317](https://github.com/Lystic317) / [@Zephyre195](https://github.com/Zephyre195)) · **[Sensus-CarPlay-Core](https://github.com/nis057489/Sensus-CarPlay-Core)** ([@nis057489](https://github.com/nis057489)) · **[Nordlys](https://github.com/mortymortmort/Nordlys)** ([@mortymortmort](https://github.com/mortymortmort))
+- **[vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack)** ([@madboydwg](https://github.com/madboydwg)) · **[vbfdecode](https://github.com/consp/vbfdecode)** ([@consp](https://github.com/consp)) · **[vbf_extractor](https://github.com/gorgiaxx/vbf_extractor)** ([@gorgiaxx](https://github.com/gorgiaxx)) · **[sensus-slint](https://github.com/AYastrebov/sensus-slint)** ([@AYastrebov](https://github.com/AYastrebov)) · **[LLVM/Clang](https://llvm.org/)** & **[squashfs-tools](https://github.com/plougher/squashfs-tools)**

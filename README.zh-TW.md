@@ -58,8 +58,17 @@ python scripts/bench_update_helper.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx
 
 ---
 
-## 四、車主初心與開源社群致謝
+## 四、車主初心與開源工具/專案單獨致謝
 
 > **感謝 Volvo 讓我們因車結緣、相遇於此。** 很高興能在這片純粹的開源天地裡，遇到這麼多志同道合、「臭味相投」的車主與極客開發者，攜手打磨並完善我們的 Sensus 車機系統，讓每一次駕駛都變得**更有樂趣、更安全、更美好**。
 
-誠摯感謝 **OpenIHU 社群（`X119` 等）** 以及 **`Lystic (Zephyre195)`、`mort`、`wew (nis057489)`、`Hayd (aaayd)`、`sasdallas`、`MisterNick (venraij)`、`sls13n`、`AYastrebov`** 等所有無私分享的開發者與實測車友（詳見 [`NOTICE.md`](./NOTICE.md)）。
+本研究實際使用或參考之開源工具與專案謹逐項單獨致謝（詳見 [`NOTICE.md`](./NOTICE.md)）：
+- **[OpenIHU](https://github.com/x119/OpenIHU)**（[@x119](https://github.com/x119)）— 開放研究社群、Sensus WinCE 7 免 CRT 建置思路與全螢幕物理比例研究
+- **sasdallas/Sensus** *(repo no longer public)*（[@sasdallas](https://github.com/sasdallas)）— 原生系統 DLL `.def` 符號表與 SDK 工具鏈
+- **[sensus-sdk](https://github.com/sls13n/sensus-sdk)** / **[sensus-ihu](https://github.com/sls13n/sensus-ihu)** / **[vcm-simulator](https://github.com/sls13n/vcm-simulator)**（[@sls13n](https://github.com/sls13n)）— WinCE 7 交叉編譯、IHU 分析與台架模擬工具
+- **[SPAppstore](https://github.com/aaayd/SPAppstore)** / **[SensusRemoteLogger](https://github.com/aaayd/SensusRemoteLogger)**（[@aaayd](https://github.com/aaayd)）— 免簽 USB 應用管理生態與遠端日誌工具
+- **[aoihu](https://github.com/venraij/aoihu)**（[@venraij](https://github.com/venraij)）& **[sensus-ihu-architecture](https://github.com/pengee/sensus-ihu-architecture)** / **[SensusProbe](https://github.com/pengee/SensusProbe)**（[@pengee](https://github.com/pengee)）— IHU 架構知識庫與探測工具
+- **[ihu-emmc-dump](https://github.com/elliotnash/ihu-emmc-dump)**（[@elliotnash](https://github.com/elliotnash)）— IHU 3.2 唯讀備份工具
+- **[lysviewv2.0](https://github.com/Lystic317/lysviewv2.0)**（[@Lystic317](https://github.com/Lystic317) / [@Zephyre195](https://github.com/Zephyre195)）、**[Sensus-CarPlay-Core](https://github.com/nis057489/Sensus-CarPlay-Core)**（[@nis057489](https://github.com/nis057489)）、**[Nordlys](https://github.com/mortymortmort/Nordlys)**（[@mortymortmort](https://github.com/mortymortmort)）— `IHU 3.2` 全螢幕與儀表雙螢幕互動先驅研究
+- **[vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack)**（[@madboydwg](https://github.com/madboydwg)）、**[vbfdecode](https://github.com/consp/vbfdecode)**（[@consp](https://github.com/consp)）、**[vbf_extractor](https://github.com/gorgiaxx/vbf_extractor)**（[@gorgiaxx](https://github.com/gorgiaxx)）— 容器標頭與 LZSS 解析工具參考
+- **[sensus-slint](https://github.com/AYastrebov/sensus-slint)** / **[sensus-kit](https://github.com/AYastrebov/sensus-kit)**（[@AYastrebov](https://github.com/AYastrebov)）及 **[LLVM/Clang](https://llvm.org/)**、**[squashfs-tools](https://github.com/plougher/squashfs-tools)** — 跨平台工具鏈與離線封裝規範

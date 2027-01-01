@@ -142,14 +142,27 @@ Contributions and technical discussions (strictly non-commercial and zero-firmwa
 
 ---
 
-## 7. Acknowledgments & A Note to Fellow Volvo Owner-Developers
+## 7. Acknowledgments, Fellow Owners' Note & Itemized Tool Credits
 
 > **Thank you, Volvo, for bringing us together.**
 > Nothing beats the joy of meeting such a wonderfully like-minded crew of fellow Volvo owners and tinkerers—kindred spirits united by genuine love for our cars, refining our Sensus cockpit together line by line so that every drive feels **more enjoyable, safer, and better**.
 
-This study was inspired and energized by the open, generous spirit of the community. Sincere thanks to:
+During our research, development, and bench verification, we used or drew technical inspiration from the following open-source tools, SDKs, and pioneering community projects. We list each project and its author(s) individually below with our sincere gratitude (in no particular order):
 
-- **X119 & the OpenIHU Community**: For building such a welcoming, strictly non-commercial research home, and for documenting the Sensus Windows CE 7 CRT-free build concepts and center-display geometry findings that sparked the motivation to build and share this project.
-- **Fellow Sensus Pioneers & Ecosystem Builders (`Lystic / Zephyre195`, `mort`, `wew / nis057489`, `Hayd / aaayd`, `sasdallas`, `MisterNick / venraij`, `sls13n`, `AYastrebov`, and everyone testing & sharing back)**: From `SPAppstore (Homebrew)`, Sensus SDKs, and the `aoihu` knowledge base to `Lysview`, `Nordlys`, and `Sensus-CarPlay-Core`—thank you for breathing new life into our SPA cockpits!
+| Project / Tool | Author(s) / Maintainer(s) | Role, Tooling Usage & Technical Inspiration |
+| :--- | :--- | :--- |
+| **[OpenIHU](https://github.com/x119/OpenIHU)** | [@x119](https://github.com/x119) & OpenIHU Contributors | Built a welcoming non-commercial research home; documented Sensus WinCE 7 CRT-free build concepts and center-display physical aspect-ratio geometry |
+| **Sensus SDK & Tools** | [@sasdallas](https://github.com/sasdallas) | Native Sensus system DLL export definitions (`.def`), headers, and head-unit SDK tooling reference |
+| **[sensus-sdk](https://github.com/sls13n/sensus-sdk)** / **[sensus-ihu](https://github.com/sls13n/sensus-ihu)** / **[vcm-simulator](https://github.com/sls13n/vcm-simulator)** | [@sls13n](https://github.com/sls13n) | WinCE 7 / Qt cross-compilation environment research, IHU system analysis, and desktop bench VCM simulation tools |
+| **[SPAppstore (Homebrew)](https://github.com/aaayd/SPAppstore)** / **[SensusRemoteLogger](https://github.com/aaayd/SensusRemoteLogger)** | [@aaayd](https://github.com/aaayd) (*Hayd*) | Unsigned USB user-space package management ecosystem and remote vehicle log collection tooling |
+| **[aoihu](https://github.com/venraij/aoihu)** | [@venraij](https://github.com/venraij) (*MisterNick*) | Comprehensive IHU hardware/software architecture knowledge base, documentation, and emulation notes |
+| **[sensus-ihu-architecture](https://github.com/pengee/sensus-ihu-architecture)** / **[SensusProbe](https://github.com/pengee/SensusProbe)** | [@pengee](https://github.com/pengee) | Detailed Sensus IHU technical wiki and runtime system probing utilities |
+| **[ihu-emmc-dump](https://github.com/elliotnash/ihu-emmc-dump)** | [@elliotnash](https://github.com/elliotnash) | Read-only IHU 3.2 backup utility enabling safe local symbol/version verification against an owner's own unit backup |
+| **[lysviewv2.0](https://github.com/Lystic317/lysviewv2.0)** | [@Lystic317](https://github.com/Lystic317) / [@Zephyre195](https://github.com/Zephyre195) | Pioneered user-space fullscreen viewport expansion and dual-display surface interaction on `IHU 3.2` |
+| **[Sensus-CarPlay-Core](https://github.com/nis057489/Sensus-CarPlay-Core)** / **[Sensus_Fullscreen_Carplay](https://github.com/nis057489/Sensus_Fullscreen_Carplay)** | [@nis057489](https://github.com/nis057489) (*wew*) | Modular user-space fullscreen core architecture and high-FPS graphics pipeline enhancements |
+| **[Nordlys](https://github.com/mortymortmort/Nordlys)** | [@mortymortmort](https://github.com/mortymortmort) (*mort*) | Continuous real-car refinement of Sensus fullscreen projection and instrument cluster map integration |
+| **[vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack)** / **[vbfdecode](https://github.com/consp/vbfdecode)** / **[vbf_extractor](https://github.com/gorgiaxx/vbf_extractor)** | [@madboydwg](https://github.com/madboydwg) · [@consp](https://github.com/consp) · [@gorgiaxx](https://github.com/gorgiaxx) | Container header & LZSS format inspection tools that informed our clean-room Python user-space container verifier |
+| **[sensus-slint](https://github.com/AYastrebov/sensus-slint)** / **[sensus-kit](https://github.com/AYastrebov/sensus-kit)** | [@AYastrebov](https://github.com/AYastrebov) | Modern cross-platform UI toolkit and desktop simulator engineering practices for Sensus |
+| **[LLVM / Clang & LLD](https://llvm.org/)** · **[squashfs-tools](https://github.com/plougher/squashfs-tools)** · **[Python](https://www.python.org/)** | LLVM Project · Phillip Lougher · PSF | Core compiler/linker toolchain for ARMv7 Linux (`musl-armhf`) & WinCE 7 ARMv7 PE32 builds, plus SquashFS 4.0 format specs |
 
-*(Note: This remains an independent, unofficial enthusiast study with no affiliation to Volvo Car Corporation; all code here is written from scratch with zero proprietary firmware distributed—see [`NOTICE.en.md`](./NOTICE.en.md).)*
+*(Note: This remains an independent, unofficial enthusiast study with no affiliation to Volvo Car Corporation; all code here is written from scratch with zero proprietary firmware or GPL code redistributed—see [`NOTICE.en.md`](./NOTICE.en.md).)*

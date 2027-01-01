@@ -170,14 +170,27 @@ python scripts/bench_update_helper.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx
 
 ---
 
-## 七、车主初心与开源社区致谢（A Note from a Fellow Volvo Owner & Developer）
+## 七、车主初心与开源工具/项目单独致谢（Acknowledgments & Referenced Tools）
 
 > **感谢沃尔沃让我们因车结缘、相遇于此。**
 > 很高兴能在这片纯粹的开源天地里，遇到这么多“臭味相投”、志同道合的车主与极客开发者——大家纯粹出于对爱车的热爱聚在一起，用一行行代码共同打磨和完善我们的 Sensus 车机系统，让每一次日常驾驶都变得**更有乐趣、更从容安全、更美好**。
 
-本研究在探索过程中深受社区开放共享精神的鼓舞，谨向以下开源项目与贡献者致以诚挚谢意（排名不分先后）：
+本研究在探索、开发与台架验证过程中，实际使用或参考了以下优秀的开源工具、SDK 与社区先驱项目。谨在此将各个项目及其作者**单独罗列**，致以最诚挚的感谢（排名不分先后）：
 
-- **OpenIHU 社区及发起人（`X119` 等）**：营造了纯粹、开放、非商业的技术交流环境，并公开了 Sensus WinCE 7 免 CRT 构建工具链思路与全屏显示物理比例研究，给予了本项目最直接的开发动力。
-- **全屏/双屏探索先驱与生态建设者（`Lystic / Zephyre195`、`mort`、`wew / nis057489`、`Hayd / aaayd`、`sasdallas`、`MisterNick / venraij`、`sls13n`、`AYastrebov` 及所有参与实测反馈的车友）**：从 `SPAppstore (Homebrew)`、Sensus SDK、`aoihu` 知识库到 `Lysview`、`Nordlys`、`Sensus-CarPlay-Core` 的持续突破，让经典 SPA 座舱持续焕发新的生命力。
+| 开源项目 / 工具 | 作者 / 维护者 | 在本研究中的用途、参考与启发 |
+| :--- | :--- | :--- |
+| **[OpenIHU](https://github.com/x119/OpenIHU)** | [@x119](https://github.com/x119) 及社区贡献者 | 搭建了纯粹友善的非商业技术社区，公开了 Sensus WinCE 7 免 CRT 用户态构建思路与中控全屏物理比例研究 |
+| **Sensus SDK & Tools** | [@sasdallas](https://github.com/sasdallas) | 提供了 Sensus 原生系统 DLL 导出符号定义（`.def`）、头文件与车机侧基础 SDK 工具参考 |
+| **[sensus-sdk](https://github.com/sls13n/sensus-sdk)** / **[sensus-ihu](https://github.com/sls13n/sensus-ihu)** / **[vcm-simulator](https://github.com/sls13n/vcm-simulator)** | [@sls13n](https://github.com/sls13n) | 提供了 WinCE 7 / Qt 交叉构建环境探索、IHU 系统组件分析与桌面台架通信仿真工具 |
+| **[SPAppstore (Homebrew)](https://github.com/aaayd/SPAppstore)** / **[SensusRemoteLogger](https://github.com/aaayd/SensusRemoteLogger)** | [@aaayd](https://github.com/aaayd) (*Hayd*) | 构建了免签 USB 侧载应用安装管理生态与车机远程日志采集调试工具 |
+| **[aoihu](https://github.com/venraij/aoihu)** | [@venraij](https://github.com/venraij) (*MisterNick*) | 整理了系统的 IHU 硬件架构、软件服务拓扑与开发模拟知识库文档 |
+| **[sensus-ihu-architecture](https://github.com/pengee/sensus-ihu-architecture)** / **[SensusProbe](https://github.com/pengee/SensusProbe)** | [@pengee](https://github.com/pengee) | 汇总了详实的 Sensus IHU 软硬件架构 Wiki 与运行态探测分析参考 |
+| **[ihu-emmc-dump](https://github.com/elliotnash/ihu-emmc-dump)** | [@elliotnash](https://github.com/elliotnash) | 提供了 IHU 3.2 只读备份工具，使车主可在本地对自有车机备份文件安全开展只读符号与版本一致性核验 |
+| **[lysviewv2.0](https://github.com/Lystic317/lysviewv2.0)** | [@Lystic317](https://github.com/Lystic317) / [@Zephyre195](https://github.com/Zephyre195) | 先驱性地验证了 `IHU 3.2` 用户态全屏视口扩展与双屏图层交互在实车上的可行性 |
+| **[Sensus-CarPlay-Core](https://github.com/nis057489/Sensus-CarPlay-Core)** / **[Sensus_Fullscreen_Carplay](https://github.com/nis057489/Sensus_Fullscreen_Carplay)** | [@nis057489](https://github.com/nis057489) (*wew*) | 提供了模块化的用户态全屏渲染核心架构与高帧率图形管线优化思路 |
+| **[Nordlys](https://github.com/mortymortmort/Nordlys)** | [@mortymortmort](https://github.com/mortymortmort) (*mort*) | 持续推动了 Sensus 全屏显示与液晶仪表地图联动的实车体验打磨与多版本验证 |
+| **[vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack)** / **[vbfdecode](https://github.com/consp/vbfdecode)** / **[vbf_extractor](https://github.com/gorgiaxx/vbf_extractor)** | [@madboydwg](https://github.com/madboydwg) · [@consp](https://github.com/consp) · [@gorgiaxx](https://github.com/gorgiaxx) | 提供了容器文件头与 LZSS 格式解析工具参考，启发了本仓库纯 Python 免签用户态容器离线校验器的编写 |
+| **[sensus-slint](https://github.com/AYastrebov/sensus-slint)** / **[sensus-kit](https://github.com/AYastrebov/sensus-kit)** | [@AYastrebov](https://github.com/AYastrebov) | 提供了现代跨平台 UI 工具链与 PC 端模拟调试的优秀工程实践 |
+| **[LLVM / Clang & LLD](https://llvm.org/)** · **[squashfs-tools](https://github.com/plougher/squashfs-tools)** · **[Python](https://www.python.org/)** | LLVM Project · Phillip Lougher · PSF | 支撑了 ARMv7 Linux (`musl-armhf`) 动态桥接库交叉编译、WinCE 7 ARMv7 PE32 构建及 SquashFS 4.0 离线完整性校验 |
 
-*(注：本项目系车主个人非商业互操作性技术研究，与 Volvo 官方无任何隶属或授权关联；仓库内源码均独立编写，严格遵循零原厂固件分发准则，详见 [`NOTICE.md`](./NOTICE.md)。)*
+*(注：本项目系车主个人非商业互操作性技术研究，与 Volvo 官方无任何隶属或授权关联；仓库内源码均独立编写，未复制或分发任何第三方 GPL 代码或原厂固件，详见 [`NOTICE.md`](./NOTICE.md)。)*
