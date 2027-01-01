@@ -1,0 +1,24 @@
+# 严禁上传任何原厂版权固件、闪存镜像、实车抓包或含隐私指纹的原始日志
+*.vbf
+*.bin
+*.img
+*.up
+*.so
+*.dll
+*.exe
+*.pcap
+*.pcapng
+*.bplist
+*.tar
+*.tar.gz
+*.zip
+*.log
+DSK0*
+*flash_receipt*.json
+*live_flash*.json
+*probe*.json
+__pycache__/
+.venv/
+.pytest_cache/
+.DS_Store
+Thumbs.db
