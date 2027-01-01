@@ -24,7 +24,7 @@
 
 - **非侵入式車機與線束邊界**：完整保留原車 `Inova APIX2` 視訊/乙太網路複合線束，不向 `IHU v3.2` 刷寫修改版 OS/APP 系統分割區。
 - **雙側異構協定轉換橋（Dual-Leg Protocol Bridge）分析**：原廠口無線轉換盒需在車機有線側（舊版 `AirPlay/280.x` `AES-128-CTR`）與手機無線側（新版 `AirPlay/320.x` `ChaCha20-Poly1305`）之間完成跨世代橋接；常規韌體預設面向主流單螢幕車機設計，在螢幕拓撲聲明、副螢幕串流路由、`iAP2` 組件同步與副螢幕關鍵影格請求 4 個環節僅保留了單螢幕主路徑（屬常規單流產品設計取捨）。
-- **POSIX `LD_PRELOAD` 9 符號相容橋接層（`libaltscreen_bridge.so`）**：在零修改原廠執行檔的前提下，透過單行程預載入橋接庫同步原車雙螢幕描述、對齊 `320.x` `enabledFeatures` 協商欄位、建立副螢幕工作階段串流重封裝通道及多工作階段 `iAP2` 隔離轉發，並內建連續異常自動熔斷回退原版守護。
+- **POSIX `LD_PRELOAD` 9 符號相容橋接層與 `v1.1.0` 雙端協同（`libaltscreen_bridge.so` + `S90DimAltScreen v1.1.0`）**：在零修改原廠執行檔的前提下，透過單行程預載入橋接庫同步雙螢幕描述、對齊 `320.x` `enabledFeatures`、建立副螢幕工作階段串流重封裝、支援**基於路口剩餘距離的動態呼吸縮放（Breathing Zoom）**，並配合車機端 `OMX VCP3 -> NV12 -> DU1` 硬解管線與 `S90TBT1` 半透明車道指引頂欄。
 
 ---
 
@@ -45,21 +45,13 @@
 pip install -e .
 
 # 2. 唯讀分析已插入電腦的 USB 無線盒角色與 5GHz 信標相容性（支援 --lang zh 或 --lang en）
-python -m dualscreen_bridge.carplay_box_analyzer --lang zh
+python -m volvo_re.carplay_box_analyzer --lang zh
 
 # 3. 基於本人自有硬體合法提取的原廠備份包，在本地離線建置相容層並執行 11 項安全門禁校驗
-python -m dualscreen_bridge.masno_hw3_firmware_builder
+python -m volvo_re.masno_hw3_firmware_builder
 
 # 4. 執行離線刷前安全門禁預檢（--dry-run 不發起任何網路寫入；台架操作嚴禁在車內進行）
 python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:xx --dry-run
 ```
 
 完整技術細節請參閱 **[中文技術白皮書](./docs/TECHNICAL_SOLUTION.md)** 或 **[English Technical Whitepaper](./docs/TECHNICAL_SOLUTION.en.md)**。
-
----
-
-## 四、車主初心與開源社群致謝
-
-> **感謝 Volvo 讓我們因車結緣、相遇於此。** 很高興能在這片純粹的開源天地裡，遇到這麼多志同道合、「臭味相投」的車主與極客開發者，攜手打磨並完善我們的 Sensus 車機系統，讓每一次駕駛都變得**更有樂趣、更安全、更美好**。
-
-誠摯感謝 **OpenIHU 社群（`X119` 等）** 以及 **`Lystic (Zephyre195)`、`mort`、`wew (nis057489)`、`Hayd (aaayd)`、`sasdallas`、`MisterNick (venraij)`、`sls13n`、`AYastrebov`** 等所有無私分享的開發者與實測車友（詳見 [`NOTICE.md`](./NOTICE.md)）。

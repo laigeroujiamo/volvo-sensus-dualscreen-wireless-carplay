@@ -23,7 +23,7 @@ Bei Volvo SPA-Fahrzeugen mit **Sensus `IHU v3.2`**, 9-Zoll-Zentraldisplay (`CSD`
 Dieses Projekt dokumentiert die Protokollgenerations-Asymmetrie zwischen der kabelgebundenen Fahrzeugseite (`AirPlay/280.x` `AES-128-CTR`) und der drahtlosen 5-GHz-WLAN-Seite (`AirPlay/320.x` `ChaCha20-Poly1305`) und implementiert eine **nicht-invasive POSIX-`LD_PRELOAD`-Kompatibilitätsbrücke (`libaltscreen_bridge.so` mit 9 PLT-Symbolen)**:
 
 - **Kein Eingriff in Fahrzeugkabelbaum oder OS-Partitionen**: Die werkseitige `Inova APIX2`-Verbindung bleibt vollständig unberührt; es werden keine modifizierten OS/APP-Systempartitionen auf die `IHU v3.2` geflasht.
-- **100 % unveränderte Originalbinärdateien auf dem Adapter**: `/bin/CarPlayProxy.orig` sowie alle Systembibliotheken bleiben Bit für Bit identisch. Die Brücke synchronisiert `displays[0..1]`, ergänzt `enabledFeatures` für `320.x`, leitet `streamType=111` ohne H.264-Neucodierung weiter, isoliert vier parallele `iAP2`-Sitzungen und schaltet bei wiederholten Schnellabstürzen (`<15s × 2`) automatisch auf das unveränderte Originalprogramm zurück.
+- **100 % unveränderte Originalbinärdateien auf dem Adapter (`v1.1.0`)**: `/bin/CarPlayProxy.orig` sowie alle Systembibliotheken bleiben Bit für Bit identisch. Die Brücke synchronisiert `displays[0..1]`, ergänzt `enabledFeatures` für `320.x`, leitet `streamType=111` ohne H.264-Neucodierung weiter, steuert einen **distanzabhängigen dynamischen Zoom („Breathing Zoom“)** und arbeitet mit `S90DimAltScreen v1.1.0` (`OMX VCP3 -> NV12 -> DU1` Hardware-Decodierung & halbtransparente `S90TBT1`-Fahrspurleiste) zusammen.
 
 ---
 
@@ -44,21 +44,13 @@ Dieses Projekt dokumentiert die Protokollgenerations-Asymmetrie zwischen der kab
 pip install -e .
 
 # 2. Schreibgeschützte USB-Deskriptor- & 5-GHz-Beacon-Kompatibilitätsanalyse
-python -m dualscreen_bridge.carplay_box_analyzer --lang en
+python -m volvo_re.carplay_box_analyzer --lang en
 
 # 3. Lokaler Offline-Build & 11-stufige Integritätsprüfung gegen Ihr eigenes Original-Backup
-python -m dualscreen_bridge.masno_hw3_firmware_builder
+python -m volvo_re.masno_hw3_firmware_builder
 
 # 4. Offline-Sicherheitsvorprüfung (--dry-run führt keinen Netzwerk-Upload aus!)
 python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:xx --dry-run
 ```
 
 Alle Protokoll- und Architekturdetails finden Sie im englischen Whitepaper: **[`docs/TECHNICAL_SOLUTION.en.md`](./docs/TECHNICAL_SOLUTION.en.md)**.
-
----
-
-## 4. Danksagung & Gruß an Gleichgesinnte Volvo-Enthusiasten
-
-> **Danke an Volvo, dass uns diese Autos zusammengebracht haben.** Es ist eine echte Freude, hier auf so viele gleichgesinnte, technikbegeisterte Volvo-Fahrer und Entwickler zu treffen – gemeinsam verfeinern wir unser Sensus-System Zeile für Zeile, um jede Fahrt **unterhaltsamer, sicherer und schöner** zu machen.
-
-Herzlichen Dank an **X119 & die OpenIHU-Community** sowie an **`Lystic (Zephyre195)`, `mort`, `wew (nis057489)`, `Hayd (aaayd)`, `sasdallas`, `MisterNick (venraij)`, `sls13n`, `AYastrebov`** und alle Mitwirkenden für dieses großartige, offene Forschungsumfeld (siehe [`NOTICE.en.md`](./NOTICE.en.md)).

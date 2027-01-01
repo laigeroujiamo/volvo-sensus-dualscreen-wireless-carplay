@@ -23,7 +23,7 @@ På Volvo SPA-modeller utrustade med **Sensus `IHU v3.2`**, 9-tums mittdisplay (
 Detta projekt analyserar generationsskillnaderna i protokollen (`AirPlay/280.x` `AES-128-CTR` mot huvudenheten respektive `AirPlay/320.x` `ChaCha20-Poly1305` över 5 GHz Wi-Fi) och presenterar en **icke-invasiv kompatibilitetsbrygga via POSIX `LD_PRELOAD` (`libaltscreen_bridge.so`, 9 PLT-symboler)**:
 
 - **Ingen åverkan på kablage eller OS-partitioner**: Bilens `Inova APIX2`-länk lämnas helt orörd och inga modifierade OS/APP-systempartitioner flashas till `IHU v3.2`.
-- **Oförändrade originalbinärer på adaptern**: `/bin/CarPlayProxy.orig` och samtliga delade bibliotek förblir 100 % bit-identiska; bryggan synkroniserar skärmbeskrivningar (`displays[0..1]`), lägger till `enabledFeatures` för `320.x`, vidarebefordrar `streamType=111` utan omkodning av H.264, isolerar fyra parallella `iAP2`-sessioner och faller automatiskt tillbaka till originalläge vid snabba krascher (`<15s × 2`).
+- **Oförändrade originalbinärer på adaptern (`v1.1.0`)**: `/bin/CarPlayProxy.orig` och samtliga delade bibliotek förblir 100 % bit-identiska; bryggan synkroniserar `displays[0..1]`, lägger till `enabledFeatures` för `320.x`, vidarebefordrar `streamType=111` utan H.264-omkodning, stöder **avståndsbaserad dynamisk zoom ("Breathing Zoom")** och samverkar med `S90DimAltScreen v1.1.0` (`OMX VCP3 -> NV12 -> DU1` hårdvaruavkodning & halvtransparent `S90TBT1` körfältslist).
 
 ---
 
@@ -44,21 +44,13 @@ Detta projekt analyserar generationsskillnaderna i protokollen (`AirPlay/280.x` 
 pip install -e .
 
 # 2. Skrivskyddad kompatibilitetsanalys av USB-deskriptorer och 5 GHz 00:A0:40-fyrar
-python -m dualscreen_bridge.carplay_box_analyzer --lang en
+python -m volvo_re.carplay_box_analyzer --lang en
 
 # 3. Offline-byggning och 11-stegs integritetskontroll mot din egen säkerhetskopia
-python -m dualscreen_bridge.masno_hw3_firmware_builder
+python -m volvo_re.masno_hw3_firmware_builder
 
 # 4. Torrkörning av säkerhetskontroller före bänkuppdatering (endast stabil 5V på arbetsbänk!)
 python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:xx --dry-run
 ```
 
 För fullständig protokolldokumentation och arkitekturdetaljer, se **[`docs/TECHNICAL_SOLUTION.en.md`](./docs/TECHNICAL_SOLUTION.en.md)**.
-
----
-
-## 4. Tack till Communityn & Likasinnade Volvoägare
-
-> **Tack Volvo för att våra vägar korsades.** Det är en sann glädje att få möta så många likasinnade Volvoägare och entusiastutvecklare – att tillsammans, rad för rad, förfina vårt Sensus-system för att göra varje körning **roligare, säkrare och ännu bättre**.
-
-Stort tack till **X119 & OpenIHU-communityn** samt **`Lystic (Zephyre195)`, `mort`, `wew (nis057489)`, `Hayd (aaayd)`, `sasdallas`, `MisterNick (venraij)`, `sls13n`, `AYastrebov`** och alla bidragsgivare som skapat en så öppen och inspirerande forskningsmiljö (se [`NOTICE.en.md`](./NOTICE.en.md)).

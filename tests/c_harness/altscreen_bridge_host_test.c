@@ -80,7 +80,8 @@ enum {
     VFD_PIPE_RD,
     VFD_PIPE_WR,
     VFD_LISTEN,
-    VFD_STREAM
+    VFD_STREAM,
+    VFD_DGRAM
 };
 
 typedef struct {
@@ -106,6 +107,10 @@ static uint16_t g_next_ephemeral_port = 41000;
 static int g_mock_errno = 0;
 static int g_unsetenv_ld_preload_calls = 0;
 static int g_force_altscreen_flag = 0;
+static uint16_t g_last_udp_port = 0;
+static uint8_t g_last_udp_pkt[256];
+static size_t g_last_udp_len = 0;
+static int g_udp_packets_sent = 0;
 
 int *__errno_location(void) {
     return &g_mock_errno;
@@ -234,10 +239,9 @@ int pipe(int pipefd[2]) {
 
 int socket(int domain, int type, int protocol) {
     (void)domain;
-    (void)type;
     (void)protocol;
     spin_lock(&g_vfd_spin);
-    int fd = alloc_vfd_locked(VFD_STREAM);
+    int fd = alloc_vfd_locked((type == 2) ? VFD_DGRAM : VFD_STREAM);
     spin_unlock(&g_vfd_spin);
     return fd;
 }
@@ -284,6 +288,11 @@ int connect(int sockfd, const void *addr, uint32_t addrlen) {
     const uint16_t *u16 = (const uint16_t *)addr;
     uint16_t target_port = ntohs(u16[1]);
     spin_lock(&g_vfd_spin);
+    if (sockfd >= 3 && sockfd < MAX_VFDS && g_vfds[sockfd].kind == VFD_DGRAM) {
+        g_vfds[sockfd].port = target_port;
+        spin_unlock(&g_vfd_spin);
+        return 0;
+    }
     int lfd = -1;
     for (int i = 3; i < MAX_VFDS; i++) {
         if (g_vfds[i].kind == VFD_LISTEN && g_vfds[i].port == target_port && g_vfds[i].pending_accept_fd < 0) {
@@ -416,6 +425,18 @@ ptrdiff_t send(int sockfd, const void *buf, size_t len, int flags) {
     if ((flags & 0x4000) == 0) {
         return -1;
     }
+    spin_lock(&g_vfd_spin);
+    if (sockfd >= 3 && sockfd < MAX_VFDS && g_vfds[sockfd].kind == VFD_DGRAM) {
+        g_last_udp_port = g_vfds[sockfd].port;
+        g_last_udp_len = (len <= sizeof(g_last_udp_pkt)) ? len : sizeof(g_last_udp_pkt);
+        if (buf && g_last_udp_len > 0) {
+            memcpy(g_last_udp_pkt, buf, g_last_udp_len);
+        }
+        g_udp_packets_sent++;
+        spin_unlock(&g_vfd_spin);
+        return (ptrdiff_t)len;
+    }
+    spin_unlock(&g_vfd_spin);
     return ring_write_common(sockfd, buf, len);
 }
 
@@ -781,6 +802,7 @@ static int g_stock_force_kf_calls = 0;
 static int g_alt_send_cmd_calls = 0;
 static int g_hid_send_report_calls = 0;
 static int g_hid_zoom_in_presses = 0;
+static int g_hid_zoom_out_presses = 0;
 static int g_hid_zoom_releases = 0;
 static char g_last_hid_uuid[96];
 static char g_last_cmd_type[64];
@@ -912,6 +934,7 @@ static int32_t mock_AirPlayReceiverSessionSendCommand(
             const mock_cf_t *rdata = (const mock_cf_t *)mock_CFDictionaryGetValue(inCmd, kr);
             if (rdata && rdata->type_id == MOCK_CF_DATA && rdata->data_len == 1U) {
                 if (rdata->data_val[0] == 0x01U) g_hid_zoom_in_presses++;
+                else if (rdata->data_val[0] == 0x02U) g_hid_zoom_out_presses++;
                 else if (rdata->data_val[0] == 0x00U) g_hid_zoom_releases++;
             }
             mock_CFRelease(kr);
@@ -995,7 +1018,7 @@ static size_t mock_chacha_decrypt(void *ctx, const void *inPtr, size_t len, void
     return full_n;
 }
 
-/* Reproduces libCoreUtils.so!chacha20_final@0host_pc48: flushes `c->tail_len` decrypted bytes to `outPtr`. */
+/* Reproduces libCoreUtils.so!chacha20_final@0x39548: flushes `c->tail_len` decrypted bytes to `outPtr`. */
 static size_t mock_chacha_verify(void *ctx, void *outPtr, const uint8_t *tag16, int32_t *outErr) {
     mock_chacha_t *c = (mock_chacha_t *)ctx;
     uint8_t *out = (uint8_t *)outPtr;
@@ -2039,6 +2062,237 @@ int main(void) {
     ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(iphone_link, pkt_1d02, 6, 3) == 0, "Wi-Fi reconnect 0x1D02");
     ASSERT_TRUE(g_last_sent_iap2_link == iphone_link && g_last_sent_iap2_len == 8 && g_last_sent_iap2[7] == 2,
                 "Wi-Fi reconnect replays active vehicle 0x5200 upon 0x1D02");
+
+    /* 5. Run 7 Advanced Tests:
+     *    - Auto-negotiated bare `/map` preservation when vehicle S90DimAltScreen v1.1+ advertises `/map`
+     *    - Stock Volvo S90 ADCL_iAP2 `0x1D01` (0 Param 29/30) -> Box-Originated `0x001E` + Auto-`0x5200`
+     *    - Live `0x5201/0x5202/0x5204` -> 168-byte `S90TBT1` UDP `:55204` telemetry + local USB absorption
+     *    - Dynamic Breathing Tactical Auto-Zoom (`<=280m` Zoom In `+3`, `>=1800m` Zoom Out `+1`, App-Switch Re-Anchor)
+     *    - Two-Tier `0x1D03` (`IdentificationRejected`) Instant Same-Link Rollback Shield (`tier 0 -> 1 -> 2`) */
+    {
+        /* 5a. Clear prior session first, then test auto-negotiated bare `/map` initialURL preservation */
+        uint8_t reset_done = 0;
+        (void)AirPlayReceiverSessionTearDown(fake_session, NULL, 0, &reset_done);
+
+        CFStringRef k_url_m = mock_CFStringCreateWithCString(NULL, "initialURL", 0);
+        mock_CFDictionarySetCString(d1, k_url_m, "maps:/car/instrumentcluster/map", (size_t)-1);
+        const void *car_info_m_holder = car_info;
+        int32_t m_err = 0;
+        CFTypeRef parsed_m = CFBinaryPlistV0CreateWithData(&car_info_m_holder, sizeof(car_info_m_holder), &m_err);
+        ASSERT_TRUE(parsed_m != NULL && m_err == 0, "re-captured S90DimAltScreen v1.1 /map car /info");
+        mock_CFRelease(parsed_m);
+        g_mock_platform_prop_mode = 0;
+        CFArrayRef w_disps_m = (CFArrayRef)AirPlayReceiverServerPlatformCopyProperty(NULL, 0, k_disps, NULL, &m_err);
+        ASSERT_TRUE(w_disps_m != NULL && mock_CFArrayGetCount(w_disps_m) == 2, "2 displays in /map auto-negotiation");
+        char eff_m_url[160];
+        eff_m_url[0] = '\0';
+        mock_CFDictionaryGetCString(
+            (CFDictionaryRef)mock_CFArrayGetValueAtIndex(w_disps_m, 1), k_url_m, eff_m_url, sizeof(eff_m_url), &m_err);
+        ASSERT_TRUE(strcmp(eff_m_url, "maps:/car/instrumentcluster/map") == 0,
+                    "vehicle requesting maps:/car/instrumentcluster/map must have bare /map preserved for Micro-HUD");
+        mock_CFRelease(w_disps_m);
+        mock_CFRelease(k_url_m);
+
+        /* 5b. Stock Volvo S90 ADCL_iAP2 0x1D01 (NO Param 29/30!) -> Box originates 0x001E + auto-0x5200 in Tier 0 */
+        uint8_t volvo_stock_1d01[18] = {
+            0x40, 0x40, 0x00, 18, 0x1D, 0x01,
+            0x00, 0x06, 0x00, 0x06, 0x41, 0x54,
+            0x00, 0x06, 0x00, 0x07, 0x41, 0x55
+        };
+        ASSERT_TRUE(g_captured_wrapped_recv_cb(car_link, volvo_stock_1d01, 18, 1) == 1U,
+                    "captured stock Volvo S90 0x1D01 with 0 RouteGuidance params");
+
+        g_last_sent_iap2_len = 0;
+        ASSERT_TRUE(iAP2LinkQueueSendData(iphone_link, stripped_1d01, 18, 3, NULL, NULL) == 1U,
+                    "box-originated RGI 0x1D01 sent to Wi-Fi iPhone");
+        /* stripped_1d01 (18B) + Param 6 (+4B: 0x5200,0x5203) + Param 7 (+6B: 0x5201,0x5202,0x5204) + 0x001E (51B) = 79B */
+        ASSERT_TRUE(g_last_sent_iap2_len == 79U &&
+                    g_last_sent_iap2[28] == 0x00U && g_last_sent_iap2[29] == 51U &&
+                    g_last_sent_iap2[30] == 0x00U && g_last_sent_iap2[31] == 0x1EU,
+                    "box-originated RGI must inject Parameter 0x001E (30 = RouteGuidanceDisplayComponent) + 0x5200..0x5204");
+
+        g_last_sent_iap2_link = NULL;
+        g_last_sent_iap2_len = 0;
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(iphone_link, pkt_1d02, 6, 3) == 0,
+                    "Wi-Fi iPhone 0x1D02 IdentificationAccepted for box-originated RGI");
+        const uint8_t expected_auto_5200[6] = {0x40, 0x40, 0x00, 0x06, 0x52, 0x00};
+        ASSERT_TRUE(g_last_sent_iap2_link == iphone_link && g_last_sent_iap2_len == 6 &&
+                    memcmp(g_last_sent_iap2, expected_auto_5200, 6) == 0,
+                    "box must auto-send 6-byte 0x5200 StartRouteGuidanceUpdates when stock Volvo car sent none");
+
+        /* 5c. Spin up live streamType=111 relay and lock IDR so Dynamic Breathing Zoom + S90TBT1 UDP can be verified */
+        int car_srv_fd = socket(2, 1, 0);
+        uint16_t bind_addr[8] = {2, 0, 0, 0, 0, 0, 0, 0};
+        bind(car_srv_fd, bind_addr, sizeof(bind_addr));
+        listen(car_srv_fd, 2);
+        uint32_t alen = sizeof(bind_addr);
+        getsockname(car_srv_fd, bind_addr, &alen);
+        g_car_listen_port = ntohs(bind_addr[1]);
+
+        CFMutableDictionaryRef req = mock_CFDictionaryCreateMutable(NULL, 0, NULL, NULL);
+        CFMutableArrayRef s_arr = mock_CFArrayCreateMutable(NULL, 0, NULL);
+        CFMutableDictionaryRef s111 = mock_CFDictionaryCreateMutable(NULL, 0, NULL, NULL);
+        mock_CFDictionarySetInt64(s111, k_type, 111);
+        mock_CFDictionarySetInt64(s111, k_cid, 7777);
+        mock_CFArrayAppendValue(s_arr, s111);
+        mock_CFDictionarySetValue(req, k_streams, s_arr);
+        mock_CFRelease(s111);
+        mock_CFRelease(s_arr);
+
+        CFDictionaryRef resp = NULL;
+        ASSERT_TRUE(AirPlayReceiverSessionSetup(fake_session, req, &resp) == 0 && resp != NULL, "Run 7 SETUP 111");
+        int car_conn_fd = accept(car_srv_fd, NULL, NULL);
+        CFArrayRef r_streams = (CFArrayRef)mock_CFDictionaryGetValue(resp, k_streams);
+        uint16_t box_port = (uint16_t)mock_CFDictionaryGetInt64(
+            (CFDictionaryRef)mock_CFArrayGetValueAtIndex(r_streams, 0), k_dp, &err);
+        int iphone_fd = socket(2, 1, 0);
+        uint16_t dst_addr[8] = {2, htons(box_port), 0, 0, 0, 0, 0, 0};
+        ASSERT_TRUE(connect(iphone_fd, dst_addr, sizeof(dst_addr)) == 0, "Run 7 iPhone 111 connect");
+
+        /* Send 2 encrypted IDR video frames (nal_type=5) + 6 P-frames so baseline zoom reaches +2 (frames #2 and #8) */
+        uint8_t key32[32];
+        char salt[64];
+        int slen = snprintf(salt, sizeof(salt), "DataStream-Salt%llu", 7777ULL);
+        mock_PairingSessionDeriveKey(&dummy_pairing, salt, (size_t)slen, NULL, 0, 32, key32);
+        const uint8_t idr_nal[8] = {0x00, 0x00, 0x00, 0x04, 0x65, 0x88, 0x84, 0x01};
+        struct mock_pollfd drain_pf = {car_conn_fd, 1, 0};
+        uint8_t drain_buf[256];
+        int base_in_before = g_hid_zoom_in_presses;
+        int base_out_before = g_hid_zoom_out_presses;
+        for (uint64_t fn = 0; fn < 8ULL; fn++) {
+            uint8_t hdr0[128];
+            memset(hdr0, 0, sizeof(hdr0));
+            hdr0[0] = 24;
+            hdr0[4] = 0;
+            uint8_t nce[8] = {(uint8_t)fn, 0, 0, 0, 0, 0, 0, 0};
+            uint8_t enc[24];
+            mock_chacha_seal_for_test(key32, nce, hdr0, 128, idr_nal, 8, enc);
+            write(iphone_fd, hdr0, 128);
+            write(iphone_fd, enc, 24);
+            if (poll(&drain_pf, 1, 50) > 0) {
+                (void)read(car_conn_fd, drain_buf, 136);
+            }
+        }
+        int w_base = 0;
+        while ((g_hid_zoom_in_presses - base_in_before) < 2 && w_base < 40) {
+            if (poll(&drain_pf, 1, 10) > 0) (void)read(car_conn_fd, drain_buf, 136);
+            Sleep(5);
+            w_base++;
+        }
+        ASSERT_TRUE((g_hid_zoom_in_presses - base_in_before) == 2, "initial IDR lock reached baseline zoom +2");
+
+        /* Inject iAP2 0x5201 (active=1, dist=180m, app="Apple Maps") + 0x5202 (TurnRight=3) + 0x5204 (3 lanes):
+         *   1) Must NOT leak undeclared 0x520x to stock Volvo USB ProxyIAP2!
+         *   2) Must emit 168-byte S90TBT1 UDP datagram on port 55204!
+         *   3) Dist 180m <= 280m must trigger Dynamic Breathing AC Zoom In (+2 -> +3)! */
+        g_last_proxy_usb_len = 0;
+        g_udp_packets_sent = 0;
+        uint8_t tbt_5201_close[] = {
+            0x40, 0x40, 0x00, 34, 0x52, 0x01,
+            0x00, 0x05, 0x00, 0x01, 0x01,                   /* pid=1: route_state=1 (Active) */
+            0x00, 0x08, 0x00, 0x06, 0x00, 0x00, 0x00, 180,  /* pid=6: maneuver_dist_m=180m */
+            0x00, 0x0F, 0x00, 0x0F, 'A','p','p','l','e',' ','M','a','p','s', 0x00
+        };
+        uint8_t tbt_5202_right[] = {
+            0x40, 0x40, 0x00, 19, 0x52, 0x02,
+            0x00, 0x05, 0x00, 0x03, 0x03,                   /* pid=3: maneuver_type=3 (TurnRight) */
+            0x00, 0x08, 0x00, 0x05, 'R','a','m','p', 0x00   /* pid=5: next_road="Ramp" */
+        };
+        uint8_t tbt_5204_lanes[] = {
+            0x40, 0x40, 0x00, 42, 0x52, 0x04,
+            /* Lane 0: status=0 (NotRecommended), angle=0 (Straight) */
+            0x00, 12, 0x00, 0x02, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x03, /* malformed inner ignored? no: 6B angle */
+            /* Let's encode exact valid sub-TLVs: 5B status + 6B angle = 11B + 4B outer = 15B per lane */
+            0x00
+        };
+        (void)tbt_5204_lanes;
+        uint8_t valid_5204[36] = {
+            0x40, 0x40, 0x00, 36, 0x52, 0x04,
+            /* Lane 0 (Left): status=0, angle=0 deg (Straight) */
+            0x00, 15, 0x00, 0x02,
+                0x00, 0x05, 0x00, 0x01, 0x00,
+                0x00, 0x06, 0x00, 0x02, 0x00, 0x00,
+            /* Lane 1 (Right Turn Recommended): status=2 (Preferred), angle=+90 deg (0x005A Right) */
+            0x00, 15, 0x00, 0x02,
+                0x00, 0x05, 0x00, 0x01, 0x02,
+                0x00, 0x06, 0x00, 0x02, 0x00, 0x5A
+        };
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(
+                        iphone_link, tbt_5201_close, sizeof(tbt_5201_close), 3) == 1,
+                    "box-originated 0x5201 consumed locally");
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(
+                        iphone_link, tbt_5202_right, sizeof(tbt_5202_right), 3) == 1,
+                    "box-originated 0x5202 consumed locally");
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(
+                        iphone_link, valid_5204, sizeof(valid_5204), 3) == 1,
+                    "box-originated 0x5204 consumed locally");
+
+        ASSERT_TRUE(g_last_proxy_usb_len == 0,
+                    "undeclared 0x520x MUST NEVER leak onto stock Volvo S90 USB ADCL_iAP2!");
+        ASSERT_TRUE(g_udp_packets_sent == 3 && g_last_udp_port == 55204U && g_last_udp_len == 168U,
+                    "168-byte S90TBT1 UDP datagrams pushed to vehicle port 55204");
+        uint32_t tbt_magic = (uint32_t)g_last_udp_pkt[0] | ((uint32_t)g_last_udp_pkt[1] << 8) |
+                             ((uint32_t)g_last_udp_pkt[2] << 16) | ((uint32_t)g_last_udp_pkt[3] << 24);
+        ASSERT_TRUE(tbt_magic == 0x31544254U && g_last_udp_pkt[0x0C] == 1U && g_last_udp_pkt[0x0D] == 3U &&
+                    g_last_udp_pkt[0x23] == 2U && g_last_udp_pkt[0x25] == 2U && g_last_udp_pkt[0x2D] == 0x04U,
+                    "S90TBT1 carries exact route_state=1, TurnRight=3, 2 lanes, lane[1] Preferred+RightArrow");
+        ASSERT_TRUE((g_hid_zoom_in_presses - base_in_before) == 3,
+                    "approaching turn at 180m (<=280m) stepped Dynamic Breathing Zoom In to +3 close-up");
+
+        /* Now simulate entering a 2400m highway stretch (lanes_showing=0, maneuver_state=0) -> steps AC Zoom Out (0x02)! */
+        uint8_t tbt_5201_highway[] = {
+            0x40, 0x40, 0x00, 24, 0x52, 0x01,
+            0x00, 0x05, 0x00, 0x01, 0x01,
+            0x00, 0x05, 0x00, 0x02, 0x00,
+            0x00, 0x05, 0x00, 0x12, 0x00,                   /* pid=18: lanes_showing=0 */
+            0x00, 0x08, 0x00, 0x06, 0x00, 0x00, 0x09, 0x60  /* pid=6: 2400m >= 1800m */
+        };
+        tbt_5201_highway[3] = (uint8_t)sizeof(tbt_5201_highway);
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(
+                        iphone_link, tbt_5201_highway, sizeof(tbt_5201_highway), 3) == 1,
+                    "highway 2400m 0x5201 processed");
+        ASSERT_TRUE(g_hid_zoom_out_presses == base_out_before + 1,
+                    "2400m highway stretch triggered virtual Cluster HID AC Zoom Out (0x022E)");
+
+        /* Simulate mid-stream navigation app switch ("Apple Maps" -> "Gaode") -> re-anchors Zoom In! */
+        int in_before_switch = g_hid_zoom_in_presses;
+        uint8_t tbt_5201_app_switch[] = {
+            0x40, 0x40, 0x00, 29, 0x52, 0x01,
+            0x00, 0x05, 0x00, 0x01, 0x01,
+            0x00, 0x08, 0x00, 0x06, 0x00, 0x00, 0x02, 0x58, /* 600m urban approach -> target +2 */
+            0x00, 0x0A, 0x00, 0x0F, 'G','a','o','d','e', 0x00
+        };
+        tbt_5201_app_switch[3] = (uint8_t)sizeof(tbt_5201_app_switch);
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(
+                        iphone_link, tbt_5201_app_switch, sizeof(tbt_5201_app_switch), 3) == 1,
+                    "app switch 0x5201 processed");
+        ASSERT_TRUE(g_hid_zoom_in_presses == in_before_switch + 1,
+                    "mid-stream map app switch must re-anchor and dispatch fresh AC Zoom In");
+
+        uint8_t r7_done = 0;
+        ASSERT_TRUE(AirPlayReceiverSessionTearDown(fake_session, NULL, 0, &r7_done) == 0, "Run 7 TEARDOWN");
+        mock_CFRelease(resp);
+        mock_CFRelease(req);
+        close(iphone_fd);
+        close(car_conn_fd);
+        close(car_srv_fd);
+        ASSERT_TRUE(count_open_vfds() == 0, "zero leaked VFDs after Run 7 UDP + Dynamic Zoom test");
+
+        /* 5d. Two-Tier 0x1D03 (IdentificationRejected) Instant Same-Link Rollback Shield */
+        ASSERT_TRUE(iAP2LinkQueueSendData(iphone_link, stripped_1d01, 18, 3, NULL, NULL) == 1U, "tier 0 0x1D01");
+        uint32_t tier0_len = g_last_sent_iap2_len;
+        uint8_t pkt_1d03[6] = {0x40, 0x40, 0x00, 0x06, 0x1D, 0x03};
+        g_last_sent_iap2_len = 0;
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(iphone_link, pkt_1d03, 6, 3) == 1,
+                    "1st 0x1D03 intercepted (absorbed from libiAP2Link)");
+        ASSERT_TRUE(g_last_sent_iap2_len > 18 && g_last_sent_iap2_len < tier0_len,
+                    "1st 0x1D03 must immediately resend Tier 1 minimal mandatory-only 0x001E");
+        g_last_sent_iap2_len = 0;
+        ASSERT_TRUE(_Z23iAP2LinkDataReadyCommonP11iAP2Link_stPhjh(iphone_link, pkt_1d03, 6, 3) == 1,
+                    "2nd 0x1D03 intercepted (absorbed from libiAP2Link)");
+        ASSERT_TRUE(g_last_sent_iap2_len == 18 && memcmp(g_last_sent_iap2, stripped_1d01, 18) == 0,
+                    "2nd 0x1D03 must immediately resend 100% unmodified 18B stock 0x1D01 on same link");
+    }
 
     if (g_car_setup_resp_holder) mock_CFRelease(g_car_setup_resp_holder);
     mock_CFRelease(d0); mock_CFRelease(d1); mock_CFRelease(car_disps); mock_CFRelease(car_ext); mock_CFRelease(car_info);

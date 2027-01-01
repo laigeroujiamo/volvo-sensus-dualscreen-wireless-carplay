@@ -24,8 +24,8 @@ This repository documents the protocol-generation reasons behind that behavior a
 
 - **Non-Invasive Vehicle Boundary**: Preserves the factory `Inova APIX2` composite video/Ethernet harness intact and never flashes modified OS/APP system partitions onto `IHU v3.2`.
 - **Dual-Leg Protocol Bridge Analysis**: Conventional OEM-port wireless adapters translate between legacy `AirPlay/280.x` (`AES-128-CTR`) on the head-unit USB leg and `AirPlay/320.x` (`ChaCha20-Poly1305`) on the 5GHz Wi-Fi leg. Because stock adapters target standard single-screen cars by default, secondary display descriptors, `streamType=111` routing, optional `iAP2` route-guidance parameters, and secondary keyframe refresh UUIDs are omitted (a normal single-screen product design trade-off).
-- **9-Symbol POSIX `LD_PRELOAD` Compatibility Bridge (`libaltscreen_bridge.so`)**: Interposes 9 standard dynamic symbols in a single process (leaving `/bin/CarPlayProxy.orig` and all stock libraries 100% byte-for-byte untouched) to synchronize dual-display metadata, satisfy `320.x` `enabledFeatures` checks, relay `streamType=111` frames without video transcoding, isolate 4 concurrent `iAP2` sessions, and auto-fallback on rapid crashes.
-- **CLI Internationalization (`--lang en` / `--lang zh`)**: Built-in bilingual reporting in `dualscreen_bridge.carplay_box_analyzer`.
+- **9-Symbol POSIX `LD_PRELOAD` Compatibility Bridge (`libaltscreen_bridge.so`, `v1.1.0`)**: Interposes 9 standard dynamic symbols in a single process (leaving `/bin/CarPlayProxy.orig` and all stock libraries 100% byte-for-byte untouched) to synchronize dual-display metadata, satisfy `320.x` `enabledFeatures` checks, relay `streamType=111` frames without video transcoding, isolate 4 concurrent `iAP2` sessions, drive **real-time distance-based Dynamic Breathing Zoom (`AC Zoom In/Out`)**, and stream `S90TBT1` lane telemetry to the `S90DimAltScreen v1.1.0` (`OMX VCP3 -> NV12 -> DU1`) Micro-HUD overlay.
+- **CLI Internationalization (`--lang en` / `--lang zh`)**: Built-in bilingual reporting in `volvo_re.carplay_box_analyzer`.
 
 ---
 
@@ -106,11 +106,11 @@ Different wireless adapters target different automotive host USB architectures. 
 
 - **[`DISCLAIMER.en.md`](./DISCLAIMER.en.md)** / **[`NOTICE.en.md`](./NOTICE.en.md)** — Legal, non-commercial, zero-firmware, and road-safety disclaimers (mandatory reading).
 - **[`docs/TECHNICAL_SOLUTION.en.md`](./docs/TECHNICAL_SOLUTION.en.md)** — Complete English technical whitepaper (dual-leg protocol asymmetry, 9 PLT hook specs, 5-stage telemetry log, and brick-prevention architecture).
-- **`src/dualscreen_bridge/hw3_custom_fw/`** — `altscreen_bridge.c` (ARMv7-hf 9-symbol `LD_PRELOAD` bridge) and `carplay_proxy_watchdog.sh` (pre-started recovery server & `<15s × 2` crash fuse).
-- **`src/dualscreen_bridge/masno_hw3_firmware_builder.py`** — Pure-Python SquashFS 4.0 ZLIB local repacker, LLVM cross-compile driver, and 11-gate offline integrity verifier.
-- **`src/dualscreen_bridge/masno_hw3_ota_flasher.py`** — Regulated-5V desktop bench update/rollback helper (BSSID lock + physical WLAN IP binding).
-- **`src/dualscreen_bridge/carplay_box_analyzer.py`** — Read-only USB descriptor & 5GHz `00:A0:40` beacon analyzer (supports `--lang en` and `--lang zh`).
-- **`src/dualscreen_bridge/wince_dim_sideload/`** & builders — Head-unit WinCE 7 ARMv7 CRT-free user-space daemon skeleton (`CRC32`/prologue safety gates, `state=7` background persistence, `DU1` surface lease) and container utilities.
+- **`src/volvo_re/hw3_custom_fw/`** — `altscreen_bridge.c` (ARMv7-hf 9-symbol `LD_PRELOAD` bridge) and `carplay_proxy_watchdog.sh` (pre-started recovery server & `<15s × 2` crash fuse).
+- **`src/volvo_re/masno_hw3_firmware_builder.py`** — Pure-Python SquashFS 4.0 ZLIB local repacker, LLVM cross-compile driver, and 11-gate offline integrity verifier.
+- **`src/volvo_re/masno_hw3_ota_flasher.py`** — Regulated-5V desktop bench update/rollback helper (BSSID lock + physical WLAN IP binding).
+- **`src/volvo_re/carplay_box_analyzer.py`** — Read-only USB descriptor & 5GHz `00:A0:40` beacon analyzer (supports `--lang en` and `--lang zh`).
+- **`src/volvo_re/wince_dim_sideload/`** & builders — Head-unit WinCE 7 ARMv7 CRT-free user-space daemon `v1.1.0` (`CRC32`/prologue safety gates, `state=7` background persistence, `OMX VCP3 -> NV12 -> Physical DDR3 DU1` hardware decode pipeline, `S90TBT1` UDP `:55204` 75% semi-transparent Micro-HUD lane guidance top-bar, and `DU1` surface lease) and container utilities.
 - **`tests/c_harness/altscreen_bridge_host_test.c`** — Native C multi-threaded unit/stress test harness.
 
 ---
@@ -122,10 +122,10 @@ Different wireless adapters target different automotive host USB architectures. 
 pip install -e .
 
 # 2. Read-only USB role & 5GHz beacon compatibility report in English (or --lang zh)
-python -m dualscreen_bridge.carplay_box_analyzer --lang en
+python -m volvo_re.carplay_box_analyzer --lang en
 
 # 3. Offline build & 11-gate safety verification against your own legitimate stock backup image
-python -m dualscreen_bridge.masno_hw3_firmware_builder
+python -m volvo_re.masno_hw3_firmware_builder
 
 # 4. Dry-run preflight verification (regulated 5V desktop bench only — NEVER inside a vehicle!)
 python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:xx --dry-run
@@ -139,17 +139,3 @@ Contributions and technical discussions (strictly non-commercial and zero-firmwa
 1. **Configuration-Driven Symbol Discovery** for additional dynamically linked Embedded Linux wireless adapters (`AIC8800` / `Realtek`).
 2. **Open-Source WinCE 7 User-Space Secondary Display Daemon** lifecycle completion (`state=7` background decoding persistence & automatic keyframe recovery).
 3. **Compact Cluster Safe-Window (`352px`) Ergonomics** across iOS versions and navigation apps (`instrumentcluster` URI options & standard HID Consumer Control zoom steps).
-
----
-
-## 7. Acknowledgments & A Note to Fellow Volvo Owner-Developers
-
-> **Thank you, Volvo, for bringing us together.**
-> Nothing beats the joy of meeting such a wonderfully like-minded crew of fellow Volvo owners and tinkerers—kindred spirits united by genuine love for our cars, refining our Sensus cockpit together line by line so that every drive feels **more enjoyable, safer, and better**.
-
-This study was inspired and energized by the open, generous spirit of the community. Sincere thanks to:
-
-- **X119 & the OpenIHU Community**: For building such a welcoming, strictly non-commercial research home, and for documenting the Sensus Windows CE 7 CRT-free build concepts and center-display geometry findings that sparked the motivation to build and share this project.
-- **Fellow Sensus Pioneers & Ecosystem Builders (`Lystic / Zephyre195`, `mort`, `wew / nis057489`, `Hayd / aaayd`, `sasdallas`, `MisterNick / venraij`, `sls13n`, `AYastrebov`, and everyone testing & sharing back)**: From `SPAppstore (Homebrew)`, Sensus SDKs, and the `aoihu` knowledge base to `Lysview`, `Nordlys`, and `Sensus-CarPlay-Core`—thank you for breathing new life into our SPA cockpits!
-
-*(Note: This remains an independent, unofficial enthusiast study with no affiliation to Volvo Car Corporation; all code here is written from scratch with zero proprietary firmware distributed—see [`NOTICE.en.md`](./NOTICE.en.md).)*

@@ -25,7 +25,7 @@
 - **非侵入式车机与线束边界**：保持原车 `Inova APIX2` 视频/以太网复合线束完整无损，不向 `IHU v3.2` 刷写修改版系统 OS/APP 分区包，仅基于免签用户态应用层接口探讨副屏硬解渲染配合。
 - **双侧异构协议转换桥（Dual-Leg Protocol Bridge）机理分析**：市售原车口无线转换盒需在车机有线侧（旧版 `AirPlay/280.x` `AES-128-CTR`）与手机无线侧（新版 `AirPlay/320.x` `ChaCha20-Poly1305`）之间完成跨代际协议桥接；由于公版产品默认面向主流单屏车机设计，在屏幕拓扑声明、副屏流类型路由、`iAP2` 组件转发及副屏关键帧请求 4 个环节仅保留了单屏主路径（属常规单流产品设计取舍）。
 - **POSIX `LD_PRELOAD` 9 符号兼容桥接层（`libaltscreen_bridge.so`）**：在不修改盒内原厂可执行文件任何一字节的前提下，通过单进程预加载桥接库同步原车双屏显示描述、对齐 `320.x` `enabledFeatures` 协商字段、建立副屏会话流标准密码学重封装通道及多会话 `iAP2` 隔离转发，并配备崩溃自动熔断回退守护。
-- **台架与静态实车兼容性验证**：已完成多轮协议握手日志核验与双屏同步渲染测试，并验证了面向紧凑型仪表安全视口的 `initialURL` 布局参数与标准 Consumer Control 虚拟缩放 HID 交互。
+- **台架与实车兼容性持续演进（`v1.1.0`）**：已完成多轮协议握手日志核验、双屏同步渲染及紧凑视口 `showETA=no` + 虚拟缩放 HID 实测验证；最新 `v1.1.0` 架构进一步引入**基于实时路口剩余距离的动态呼吸缩放（Breathing Zoom）**以及车机侧 `S90DimAltScreen v1.1.0` **`OMX VCP3 -> NV12 -> 物理 DDR3 DU1` 硬解管线与 `S90TBT1` 半透明毛玻璃车道指引顶栏**。
 
 ---
 
@@ -111,7 +111,7 @@ volvo-sensus-dualscreen-wireless-carplay/
 ├── LICENSE                                      # MIT 开源许可证
 ├── docs/
 │   └── TECHNICAL_SOLUTION.md                    # ★ 双屏无线桥接互操作性技术方案白皮书
-├── src/dualscreen_bridge/
+├── src/volvo_re/
 │   ├── hw3_custom_fw/
 │   │   ├── altscreen_bridge.c                   # 盒端 ARMv7-hf 9 符号 LD_PRELOAD 兼容桥接层源码
 │   │   └── carplay_proxy_watchdog.sh            # 防变砖守护脚本（预启动恢复服务 + 连续异常自动熔断回退原厂）
@@ -121,7 +121,7 @@ volvo-sensus-dualscreen-wireless-carplay/
 │   ├── wince_dim_sideload/
 │   │   ├── ihu32_dim_sideload_abi.h             # 车机侧接口数据结构与共享环缓 ABI 参考头文件
 │   │   ├── s90_omx_du1_renderer.h               # OMX VCP3 硬解与 DU1 图层渲染接口定义参考
-│   │   └── s90_dim_altscreen_svc.c              # 车机侧免签用户态守护宿主框架（含版本校验门禁与后台保活状态机）
+│   │   └── s90_dim_altscreen_svc.c              # 车机侧免签用户态守护 v1.1.0（4 道安全门禁、state=7 保活、OMX VCP3->DU1 硬解与 S90TBT1 半透明车道顶栏）
 │   ├── ihu32_dim_sideload_builder.py            # WinCE 7 ARMv7 免 CRT 交叉编译与免签应用容器打包辅助工具
 │   ├── ihu32_firmware_inspector.py              # 本地备份二进制版本一致性只读核验器（防版本失配异常）
 │   ├── lysview_log_analyzer.py                  # 用户态侧载运行日志只读诊断脚本
@@ -146,10 +146,10 @@ volvo-sensus-dualscreen-wireless-carplay/
 pip install -e .
 
 # 2. 只读分析已插入电脑的 USB 无线盒接口角色与 5GHz 信标兼容性特征
-python -m dualscreen_bridge.carplay_box_analyzer
+python -m volvo_re.carplay_box_analyzer
 
 # 3. 基于用户本人自有硬件合法提取的原厂备份包，在本地离线构建兼容层并执行 11 项安全门禁校验（纯离线）
-python -m dualscreen_bridge.masno_hw3_firmware_builder
+python -m volvo_re.masno_hw3_firmware_builder
 
 # 4. 执行离线刷前安全门禁预检（--dry-run 不发起任何网络写入）
 python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:xx --dry-run
@@ -167,17 +167,3 @@ python scripts/flash_masno_hw3.py --ssid CarPlayBox_xxxx --bssid 8c:88:2b:xx:xx:
 2. **车机侧开源免签用户态副屏守护的稳定性完善**：围绕中控窗口退入后台（`state=7`）时的解码线程生命周期管理、重连关键帧自愈及 `DU1` 显存租约安全恢复机制开展架构优化。
 3. **紧凑型仪表安全视口（`352px` 纵向高度）的人机交互优化**：探讨标准 `instrumentcluster` 初始化 URI 参数与标准 USB HID Consumer Control 缩放报告在不同地图应用下的最佳可视比例尺。
 4. **更严格的离线防误刷校验工具**：完善分区余量静态审计、电源稳定性提示与只读诊断日志自动脱敏工具。
-
----
-
-## 七、车主初心与开源社区致谢（A Note from a Fellow Volvo Owner & Developer）
-
-> **感谢沃尔沃让我们因车结缘、相遇于此。**
-> 很高兴能在这片纯粹的开源天地里，遇到这么多“臭味相投”、志同道合的车主与极客开发者——大家纯粹出于对爱车的热爱聚在一起，用一行行代码共同打磨和完善我们的 Sensus 车机系统，让每一次日常驾驶都变得**更有乐趣、更从容安全、更美好**。
-
-本研究在探索过程中深受社区开放共享精神的鼓舞，谨向以下开源项目与贡献者致以诚挚谢意（排名不分先后）：
-
-- **OpenIHU 社区及发起人（`X119` 等）**：营造了纯粹、开放、非商业的技术交流环境，并公开了 Sensus WinCE 7 免 CRT 构建工具链思路与全屏显示物理比例研究，给予了本项目最直接的开发动力。
-- **全屏/双屏探索先驱与生态建设者（`Lystic / Zephyre195`、`mort`、`wew / nis057489`、`Hayd / aaayd`、`sasdallas`、`MisterNick / venraij`、`sls13n`、`AYastrebov` 及所有参与实测反馈的车友）**：从 `SPAppstore (Homebrew)`、Sensus SDK、`aoihu` 知识库到 `Lysview`、`Nordlys`、`Sensus-CarPlay-Core` 的持续突破，让经典 SPA 座舱持续焕发新的生命力。
-
-*(注：本项目系车主个人非商业互操作性技术研究，与 Volvo 官方无任何隶属或授权关联；仓库内源码均独立编写，严格遵循零原厂固件分发准则，详见 [`NOTICE.md`](./NOTICE.md)。)*
